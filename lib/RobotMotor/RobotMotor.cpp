@@ -94,19 +94,22 @@ void RobotMotor::turnRight(int speed) {
 }
 
 void RobotMotor::drive(float v, float w) {
-    int leftSpeed = static_cast<int>(v - w);
-    int rightSpeed = static_cast<int>(v + w);
+
+    // w > 0 → sağa dönüş 
+
+    int leftSpeed = static_cast<int>(v + w);    
+    int rightSpeed = static_cast<int>(v - w);  
     
     leftSpeed = clampSpeed(abs(leftSpeed));
     rightSpeed = clampSpeed(abs(rightSpeed));
     
-    if ((v - w) >= 0) {
+    if ((v + w) >= 0) {    
         leftForward(leftSpeed);
     } else {
         leftBackward(leftSpeed);
     }
     
-    if ((v + w) >= 0) {
+    if ((v - w) >= 0) {    
         rightForward(rightSpeed);
     } else {
         rightBackward(rightSpeed);
@@ -117,47 +120,92 @@ void RobotMotor::drive(float v, float w) {
 // --------------------------------------------- PID -----------------------------------------------------------------
 
 void RobotMotor::turnToAngle(float angle) {
-    if (imu == nullptr || pid == nullptr) return;
+    if (imu == nullptr || anglePid == nullptr) {
+        Serial.println("IMU veya PID bağlı değil!");
+        return;
+    }
     
+    // Hedef açıyı normalize et
     float targetAngle = fmod(angle, 360.0f);
-    if (targetAngle < 0) targetAngle += 360.0f;
-    pid->reset();
-    imu->reset();
+    if (targetAngle > 180.0f) {
+        targetAngle -= 360.0f;
+    } else if (targetAngle < -180.0f) {
+        targetAngle += 360.0f;
+    }
+    
+    // Serial.print("Hedef açı: ");
+    // Serial.println(targetAngle);
+    
+    anglePid->reset();
     unsigned long lastTime = millis();
     
     while (true) {
-    
         unsigned long now = millis();
         float dt = (now - lastTime) / 1000.0f;
         lastTime = now;
-        if (dt < 0.001f) dt = 0.01f;
         
-
+        if (dt < 0.001f || dt > 0.1f) {
+            dt = 0.01f;
+        }
+        
         imu->update();
-    
-    
         float currentYaw = imu->getYaw();
+        
+        // IMU yaw'ını -180 ile 180 aralığına normalize et
+        if (currentYaw > 180.0f) {
+            currentYaw -= 360.0f;
+        }
+        
+        // Hata hesapla
         float error = targetAngle - currentYaw;
         
-        if (error > 180.0f) error -= 360.0f;
-        else if (error < -180.0f) error += 360.0f;
+        // En kısa yolu seç
+        if (error > 180.0f) {
+            error -= 360.0f;
+        } else if (error < -180.0f) {
+            error += 360.0f;
+        }
         
-
-        float w = pid->compute(0, error, dt);
+        float w = anglePid->compute(0, error, dt);
+        
+        w = constrain(w, -255.0f, 255.0f);
+        
+        // Debug çıktıları (daha yavaş)
+        static unsigned long lastPrintTime = 0;
+        // if (now - lastPrintTime > 200) {
+        //     Serial.print("Yaw: ");
+        //     Serial.print(currentYaw, 1);
+        //     Serial.print("° | Hata: ");
+        //     Serial.print(error, 1);
+        //     Serial.print("° | w: ");
+        //     Serial.println(w, 1);
+        //     lastPrintTime = now;
+        // }
+        
         drive(0, w);
         
+        // Hedefe ulaşıldı mı kontrol et (küçük tolerans)
         if (fabs(error) < 0.1f) {
             break;
         }
+        
         delay(10);
     }
+    
     stop();
+    Serial.println("Dönüş tamamlandı");
 }
 
 void RobotMotor::attachIMU(IMUYaw* imuRef) {
     imu = imuRef;
 }
 
-void RobotMotor::attachPID(PIDController* pidRef) {
-    pid = pidRef;
+void RobotMotor::setAnglePID(PIDController* pid) {
+    anglePid = pid;
+    Serial.println("Açısal PID ayarlandı");
+}
+
+void RobotMotor::setPositionPID(PIDController* pid) {
+    positionPid = pid;
+    Serial.println("Hız PID ayarlandı");
 }

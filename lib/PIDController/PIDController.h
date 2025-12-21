@@ -3,13 +3,20 @@
 
 class PIDController {
 public:
-    PIDController(float kp, float ki, float kd);
+    PIDController(float Kp, float Ki, float Kd);
 
     float compute(float target, float current, float dt);
     void reset();
 
+    void setTunings(float Kp, float Ki, float Kd);
+    
+    // Getter fonksiyonları
+    float getKp() const { return Kp; }
+    float getKi() const { return Ki; }
+    float getKd() const { return Kd; }
+
 private:
-    float kp, ki, kd;
+    float Kp, Ki, Kd;
     float prevError;
     float integral;
 };

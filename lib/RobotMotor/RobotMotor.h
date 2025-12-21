@@ -19,7 +19,9 @@ public:
     
     // Bileşen bağlantıları
     void attachIMU(IMUYaw* imu);
-    void attachPID(PIDController* pid);
+
+    void setAnglePID(PIDController* anglePid);        
+    void setPositionPID(PIDController* positionPid);    
 
 private:
 
@@ -27,7 +29,9 @@ private:
     int ENB, IN3, IN4;
     
     IMUYaw* imu = nullptr;
-    PIDController* pid = nullptr;
+
+    PIDController* anglePid = nullptr;    // Açısal kontrol için PID
+    PIDController* positionPid = nullptr;    // GOXmeter için kontrol için PID (encoder)
     
     int clampSpeed(int speed);
     

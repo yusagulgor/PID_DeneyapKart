@@ -1,21 +1,30 @@
 #include "PIDController.h"
 
-PIDController::PIDController(float kp, float ki, float kd) {
-    this->kp = kp;
-    this->ki = ki;
-    this->kd = kd;
+PIDController::PIDController(float Kp, float Ki, float Kd) {
+    this->Kp = Kp;
+    this->Ki = Ki;
+    this->Kd = Kd;
     prevError = 0;
     integral = 0;
 }
 
-float PIDController::compute(float target, float current, float dt) {
-    float error = target - current;
+float PIDController::compute(float setpoint, float input, float dt) {
+
+    // P 
+    float error = setpoint - input;
+    float Pout = Kp * error;
+    
+    // I 
     integral += error * dt;
-
+    float Iout = Ki * integral;
+    
+    // D terimi 
     float derivative = (error - prevError) / dt;
+    float Dout = Kd * derivative;
+    
     prevError = error;
-
-    return kp * error + ki * integral + kd * derivative;
+    
+    return Pout + Iout + Dout;
 }
 
 
